@@ -30,7 +30,6 @@ const queries_times = new Map<string, number>();
 /** @deprecated Use createDatabase for connection string based setup. */
 const getDatabase = (config: Knex.Config) => {
   const database = knex(config);
-
   database.on('query', (query) => queries_times.set(query.__knexQueryUid, Date.now()));
 
   database.on('query-response', (_response, query) => {
@@ -55,7 +54,7 @@ const getDatabase = (config: Knex.Config) => {
 
 const interpolateQuery = (sql: string, bindings: any[] = []): string => {
   try {
-    return sql.replace(/\$(\d+)/g, (_, index) => {
+    const result = sql.replace(/\$(\d+)/g, (_, index) => {
       const i = Number.parseInt(index, 10) - 1;
       const val = bindings[i];
       if (val === null || val === undefined) return 'NULL';
@@ -65,6 +64,8 @@ const interpolateQuery = (sql: string, bindings: any[] = []): string => {
       if (val instanceof Date) return `'${val.toISOString()}'`;
       return `'${String(val).replace(/'/g, "''")}'`;
     });
+
+    return result;
   } catch {
     return sql;
   }

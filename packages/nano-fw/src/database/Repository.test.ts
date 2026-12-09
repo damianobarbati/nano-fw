@@ -53,7 +53,8 @@ class QueryRepository extends Repository<UserRow> {
 
 class RawRepository extends Repository<UserRow & { code: number }> {
   async getemQuery() {
-    return { type: 'raw' as const, sql: 'select * from _users2 where name <> ?', bindings: ['Excluded'] };
+    const result = { type: 'raw' as const, sql: 'select * from _users2 where name <> ?', bindings: ['Excluded'] };
+    return result;
   }
 }
 
@@ -75,7 +76,6 @@ async function captureQueries(operation: () => Promise<unknown>): Promise<string
   const collect = ({ sql }: { sql: string }) => queries.push(sql);
 
   const client = repository.db;
-
   client.on('query', collect);
 
   try {
@@ -446,7 +446,6 @@ describe('Repository', () => {
       await seed();
 
       const restricted = new RestrictedRepository({ database, tableName });
-
       await restricted.removeBy({});
       expect(restricted.actions).toEqual(['delete']);
       expect(await repository.getem()).toMatchObject([{ user_id: 2 }]);
@@ -877,7 +876,6 @@ describe('Repository', () => {
 
     it('ignores a conflict when input contains only conflict columns', async () => {
       const ids = new Repository<{ id: number }>({ database, tableName: '_repository_ids' });
-
       await ids.db('_repository_ids').insert({ id: 1 });
       expect(await ids.upsert({ id: 1 }, { onConflict: ['id'] })).toBeNull();
     });

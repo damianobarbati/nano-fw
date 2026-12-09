@@ -16,12 +16,9 @@ export const requestToParams = async (c: Context) => {
   const auth_params = c.get('auth_params');
   if (auth_params) return auth_params;
 
-  const params = {
-    ...(c.req.header('content-type')?.includes('application/json') ? await c.req.json().catch(() => ({})) : {}),
-    ...c.req.query(),
-    ...c.req.param(),
-  };
+  const body = c.req.header('content-type')?.includes('application/json') ? await c.req.json().catch(() => ({})) : {};
 
+  const params = { ...Object(body), ...c.req.query(), ...c.req.param() };
   return params;
 };
 
@@ -92,17 +89,22 @@ export const errorHandler: ErrorHandler = (err, c) => {
 
     if (source === 'request') {
       const appError = new ApplicationError(400, 'VALIDATION_ERROR', 'Validation error on request', err as $ZodError);
-      return c.json({ code: appError.code, message: appError.message, payload: appError.payload }, 400);
+      const result = c.json({ code: appError.code, message: appError.message, payload: appError.payload }, 400);
+      return result;
     }
 
     console.error('API Response Schema Violation:', err);
 
-    return c.json(
+    const result = c.json(
       { code: 'RESPONSE_VALIDATION_ERROR', message: 'Internal server error (response format mismatch)' },
       500,
     );
+
+    return result;
   }
 
   console.error('Unhandled error:', err);
-  return c.json({ code: 'INTERNAL_SERVER_ERROR', message: 'Internal Server Error' }, 500);
+
+  const result = c.json({ code: 'INTERNAL_SERVER_ERROR', message: 'Internal Server Error' }, 500);
+  return result;
 };

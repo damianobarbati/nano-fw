@@ -12,7 +12,6 @@ describe('HTTP middlewares', () => {
   describe('errorHandler with Hono', () => {
     it('handles ApplicationError properly', async () => {
       const app = new Hono();
-
       app.onError(errorHandler);
 
       app.get('/test-app-error', () => {
@@ -50,7 +49,6 @@ describe('HTTP middlewares', () => {
 
     it('handles request ZodError with 400 Bad Request and issues payload', async () => {
       const app = new Hono();
-
       app.onError(errorHandler);
 
       const RequestSchema = z.object({ email: z.string().email() });
@@ -79,7 +77,6 @@ describe('HTTP middlewares', () => {
 
     it('handles response ZodError with 500 Internal Server Error', async () => {
       const app = new Hono();
-
       app.onError(errorHandler);
 
       const RequestSchema = z.object({});
@@ -99,7 +96,6 @@ describe('HTTP middlewares', () => {
 
     it('handles unhandled unknown errors with 500', async () => {
       const app = new Hono();
-
       app.onError(errorHandler);
 
       app.get('/test-crash', () => {

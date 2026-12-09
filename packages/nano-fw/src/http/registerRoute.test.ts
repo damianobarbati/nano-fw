@@ -20,7 +20,6 @@ describe('route', () => {
   describe('request and response validation', () => {
     it('runs middleware, parses parameters, strips response fields and documents the route', async () => {
       const app = new Hono();
-
       app.onError(errorHandler);
 
       route(app, {
@@ -100,7 +99,6 @@ describe('route', () => {
       [z.object({ name: z.string() }), mini.string()],
     ])('validates and documents Mini and mixed routes', async (requestSchema, responseSchema) => {
       const app = new Hono();
-
       app.onError(errorHandler);
       route(app, { method: 'get', path: '/mixed', requestSchema, responseSchema, handler: ({ name }) => name });
       expect(await (await app.request('/mixed?name=Ada')).json()).toEqual('Ada');
@@ -119,7 +117,6 @@ describe('route', () => {
 
     it('rejects invalid input before calling the handler', async () => {
       const app = new Hono();
-
       app.onError(errorHandler);
 
       let handlerCalled = false;

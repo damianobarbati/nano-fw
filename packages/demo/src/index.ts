@@ -8,7 +8,6 @@ import { ERRORS } from './errors.ts';
 import { router } from './routes.ts';
 
 const app = new Hono();
-
 app.use(prettyJSON({ space: 2, force: true }));
 app.onError(errorHandler);
 
