@@ -87,5 +87,5 @@ Example running at http://localhost:8080
 ## Release
 
 ```sh
-pnpm run release
+pnpm release
 ```
