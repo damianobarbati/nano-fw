@@ -72,7 +72,9 @@ export const runFnSchemed = <TRequest, TResponse>(
     const unsafe_output = await fn(input.data, c);
     const output = await safeParseAsync(responseSchema, unsafe_output);
     if (!output.success) throw Object.assign(output.error, { source: 'response' satisfies ZodErrorSource });
-    return c.json(output.data);
+
+    const response = output.data === undefined ? c.body(null) : c.json(output.data);
+    return response;
   };
 };
 

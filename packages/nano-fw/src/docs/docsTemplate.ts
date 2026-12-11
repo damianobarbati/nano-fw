@@ -4,6 +4,7 @@ export const docsTemplate = `<!doctype html>
     <title>__PAGE_TITLE__</title>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="__FAVICON_HREF__">
   </head>
   <body>
     <div id="scalar-api-reference"></div>
@@ -71,6 +72,14 @@ export const docsTemplate = `<!doctype html>
       img.src = logoUrl;
       img.alt = 'XYZ logo';
       img.dataset.nanoFwLogo = '';
+      img.style.display = 'block';
+      img.style.boxSizing = 'border-box';
+      img.style.maxWidth = '100%';
+      img.style.width = 'auto';
+      img.style.height = 'auto';
+      img.style.marginInline = 'auto';
+      img.style.alignSelf = 'center';
+      img.style.flexShrink = '0';
       img.style.padding = '20px';
       sidebar.prepend(img);
     };

@@ -62,7 +62,15 @@ export const routeDocs = (app: Hono, routePath: string, options: RouteDocsOption
   const metadata = options.packageMetadata ?? getPackage();
   const cleanRoutePath = routePath.replace(/\/$/, '');
   const specPath = `${cleanRoutePath}/openapi.json`;
-  const scalarOptionsJson = serializeForInlineScript(options.scalarOptions ?? {});
+  const scalarOptions = options.scalarOptions ?? {};
+  const scalarOptionsJson = serializeForInlineScript(scalarOptions);
+  const faviconUrl = scalarOptions.favicon ?? options.faviconUrl ?? options.logoUrl ?? '/logo.png';
+
+  const faviconHref = faviconUrl
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
 
   const registry = new OpenAPIRegistry();
 
@@ -92,10 +100,8 @@ export const routeDocs = (app: Hono, routePath: string, options: RouteDocsOption
   );
 
   html = html.replace('__LOGO_URL__', () => serializeForInlineScript(options.logoUrl ?? '/logo.png'));
-
-  html = html.replace('__FAVICON_URL__', () =>
-    serializeForInlineScript(options.faviconUrl ?? options.logoUrl ?? '/logo.png'),
-  );
+  html = html.replace('__FAVICON_URL__', () => serializeForInlineScript(faviconUrl));
+  html = html.replace('__FAVICON_HREF__', () => faviconHref);
 
   html = html.replace('__SCALAR_OPTIONS__', () => scalarOptionsJson);
 
