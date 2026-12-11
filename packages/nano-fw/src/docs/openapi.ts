@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { OpenAPIObject, OperationObject, ParameterObject, SchemaObject } from 'openapi3-ts/oas30';
+import type { OpenAPIObject, OperationObject, ParameterObject, ResponseObject, SchemaObject } from 'openapi3-ts/oas30';
 import * as z from 'zod/mini';
 import type { $ZodType } from 'zod/v4/core';
 import getPackage from '../getPackage.ts';
@@ -8,6 +8,17 @@ import type { HTTPMethod } from '../http/registerRoute.ts';
 import { createSchemaConverter } from './schemaConverter.ts';
 
 type Response = { description: string; schema: $ZodType };
+
+type EndpointResponse = { description: string; content?: Record<string, { schema: $ZodType }> };
+
+export type RawEndpointOptions = {
+  method: HTTPMethod;
+  path: string;
+  summary?: string;
+  requestSchema?: $ZodType;
+  meta?: Pick<RouteMeta, 'section' | 'visibility' | 'description'>;
+  responses: Record<string, EndpointResponse>;
+};
 
 export type RouteMeta = Partial<{
   section: string;
@@ -29,6 +40,7 @@ type Route = {
 
 type Definition =
   | { type: 'route'; route: Route }
+  | { type: 'custom-route'; route: Omit<Route, 'responses'> & { responses: Record<string, EndpointResponse> } }
   | { type: 'schema'; name: string; schema: $ZodType }
   | { type: 'catalog'; description: string; schema: $ZodType };
 
@@ -41,6 +53,28 @@ export class OpenAPIRegistry {
 
 export const openapiRegistry = new OpenAPIRegistry();
 export const registerSchema = (name: string, schema: $ZodType) => openapiRegistry.register(name, schema);
+
+export const documentRawEndpoint = ({
+  method,
+  path,
+  summary,
+  requestSchema,
+  meta = {},
+  responses,
+}: RawEndpointOptions) => {
+  openapiRegistry.definitions.push({
+    type: 'custom-route',
+    route: {
+      method,
+      path: path.replace(/:([^/]+)/g, '{$1}'),
+      summary: summary ?? path,
+      request: requestSchema ?? z.object({}),
+      tags: [meta.section, meta.visibility].filter((tag): tag is string => Boolean(tag)),
+      description: meta.description,
+      responses,
+    },
+  });
+};
 
 export const documentEndpoint = (
   registry: OpenAPIRegistry,
@@ -124,11 +158,23 @@ export const generateOpenapiDoc = (
 
     operation.responses = responses;
 
-    for (const [status, response] of Object.entries(route.responses))
-      responses[status] = {
-        description: response.description,
-        content: jsonContent(convert(response.schema, 'output')),
-      };
+    const registeredResponses: Record<string, Response | EndpointResponse> = route.responses;
+
+    for (const [status, response] of Object.entries(registeredResponses)) {
+      const documentedResponse: ResponseObject = { description: response.description };
+
+      if ('schema' in response) {
+        documentedResponse.content = jsonContent(convert(response.schema, 'output'));
+      } else if (response.content) {
+        documentedResponse.content = {};
+
+        for (const [mediaType, media] of Object.entries(response.content)) {
+          documentedResponse.content[mediaType] = { schema: convert(media.schema, 'output') };
+        }
+      }
+
+      responses[status] = documentedResponse;
+    }
 
     let request = route.request;
 

@@ -33,13 +33,9 @@ export const runFn = (fn: (params: any, c: Context) => any) => async (c: Context
 
 export type ZodErrorSource = 'request' | 'response';
 
-/**
- * Runs a function with the extracted parameters, validates the input and output using Zod schemas, and returns the result as a JSON response.
- */
-export const runFnSchemed = <TRequest, TResponse>(
+const runFnValidated = <TRequest>(
   requestSchema: $ZodType<TRequest>,
-  responseSchema: $ZodType<TResponse>,
-  fn: (params: TRequest, c: Context) => Promise<TResponse> | TResponse,
+  fn: (params: TRequest, c: Context) => Promise<Response> | Response,
 ): MiddlewareHandler => {
   const object = requestSchema instanceof $ZodNullable ? requestSchema._zod.def.innerType : requestSchema;
   const fields: { field: string; name: string; location: string }[] = [];
@@ -69,13 +65,39 @@ export const runFnSchemed = <TRequest, TResponse>(
     const input = await safeParseAsync(requestSchema, unsafe_input);
     if (!input.success) throw Object.assign(input.error, { source: 'request' satisfies ZodErrorSource });
 
-    const unsafe_output = await fn(input.data, c);
-    const output = await safeParseAsync(responseSchema, unsafe_output);
+    const response = await fn(input.data, c);
+    return response;
+  };
+};
+
+export const runFnSchemed = <TRequest, TResponse>(
+  requestSchema: $ZodType<TRequest>,
+  responseSchema: $ZodType<TResponse>,
+  fn: (params: TRequest, c: Context) => Promise<TResponse> | TResponse,
+): MiddlewareHandler => {
+  const handler = runFnValidated(requestSchema, async (input, c) => {
+    const unsafeOutput = await fn(input, c);
+    const output = await safeParseAsync(responseSchema, unsafeOutput);
     if (!output.success) throw Object.assign(output.error, { source: 'response' satisfies ZodErrorSource });
 
     const response = output.data === undefined ? c.body(null) : c.json(output.data);
     return response;
-  };
+  });
+
+  return handler;
+};
+
+export const runFnRaw = <TRequest>(
+  requestSchema: $ZodType<TRequest>,
+  fn: (params: TRequest, c: Context) => Promise<Response> | Response,
+): MiddlewareHandler => {
+  const handler = runFnValidated(requestSchema, async (input, c) => {
+    const response = await fn(input, c);
+    if (!(response instanceof Response)) throw new TypeError('Raw route handler must return a Response.');
+    return response;
+  });
+
+  return handler;
 };
 
 export const errorHandler: ErrorHandler = (err, c) => {

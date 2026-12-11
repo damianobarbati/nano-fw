@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { type RawRouteOptions, route } from '../index.ts';
 import { documentEndpoint, openapiRegistry } from './openapi.ts';
 import { routeDocs, type ScalarOptions } from './registerDocsRoute.ts';
 
@@ -52,6 +53,151 @@ afterEach(() => {
 });
 
 describe('routeDocs', () => {
+  it('documents SSE routes without reading streams', async () => {
+    const app = new Hono();
+    let reads = 0;
+
+    const options = {
+      method: 'get',
+      responseMode: 'raw',
+      path: '/chat/listen',
+      summary: 'Listen for live chat messages',
+      meta: { section: 'Chat', visibility: 'public', description: 'Live messages.' },
+      responses: { 200: { description: 'Event stream', content: { 'text/event-stream': { schema: z.string() } } } },
+      handler: (_params, context) => {
+        const stream = new ReadableStream(
+          {
+            pull(controller) {
+              reads += 1;
+              controller.enqueue(new TextEncoder().encode('event: ready\ndata: {}\n\n'));
+              controller.close();
+            },
+          },
+          { highWaterMark: 0 },
+        );
+
+        const response = context.newResponse(stream, { headers: { 'Content-Type': 'text/event-stream' } });
+        return response;
+      },
+    } satisfies RawRouteOptions<Record<string, never>>;
+
+    route(app, options);
+    routeDocs(app, '/docs');
+
+    const streamResponse = await app.request('/chat/listen');
+    const document = await (await app.request('/docs/openapi.json')).json();
+
+    expect(reads).toEqual(0);
+
+    expect(document.paths['/chat/listen'].get).toEqual({
+      summary: options.summary,
+      tags: ['Chat', 'public'],
+      description: 'Live messages.',
+      responses: {
+        200: { description: 'Event stream', content: { 'text/event-stream': { schema: { type: 'string' } } } },
+      },
+    });
+
+    expect(streamResponse.headers.get('Content-Type')).toEqual('text/event-stream');
+    expect(await streamResponse.text()).toEqual('event: ready\ndata: {}\n\n');
+    expect(reads).toEqual(1);
+  });
+
+  it('preserves custom statuses, media types, schema references and request parameters', async () => {
+    const app = new Hono();
+    const result = z.object({ name: z.string() }).meta({ id: 'CustomResult' });
+
+    route(app, {
+      responseMode: 'raw',
+      handler: (_params, context) => {
+        const response = context.body(null, 204);
+        return response;
+      },
+      method: 'post',
+      path: '/items/:id',
+      requestSchema: z.object({
+        id: z.string(),
+        token: z.string().meta({ param: { in: 'header', name: 'x-token' } }),
+        query: z
+          .string()
+          .optional()
+          .meta({ param: { in: 'query' } }),
+        name: z.string(),
+      }),
+      responses: {
+        201: {
+          description: 'Created',
+          content: { 'application/json': { schema: result }, 'application/vnd.item+json': { schema: result } },
+        },
+        204: { description: 'No content' },
+        400: { description: 'Invalid input', content: { 'text/plain': { schema: z.string() } } },
+      },
+    });
+
+    routeDocs(app, '/docs');
+
+    const document = await (await app.request('/docs/openapi.json')).json();
+    const operation = document.paths['/items/{id}'].post;
+    expect(operation.summary).toEqual('/items/:id');
+
+    expect(operation.responses).toEqual({
+      201: {
+        description: 'Created',
+        content: {
+          'application/json': { schema: { $ref: '#/components/schemas/CustomResult' } },
+          'application/vnd.item+json': { schema: { $ref: '#/components/schemas/CustomResult' } },
+        },
+      },
+      204: { description: 'No content' },
+      400: { description: 'Invalid input', content: { 'text/plain': { schema: { type: 'string' } } } },
+    });
+
+    expect(operation.parameters).toEqual([
+      { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+      { in: 'header', name: 'x-token', required: true, schema: { type: 'string' } },
+      { in: 'query', name: 'query', required: false, schema: { type: 'string' } },
+    ]);
+
+    expect(operation.requestBody.content['application/json'].schema).toMatchObject({
+      properties: { name: { type: 'string' } },
+      required: ['name'],
+    });
+
+    expect(document.components.schemas.CustomResult).toMatchObject({ properties: { name: { type: 'string' } } });
+  });
+
+  it('does not insert implicit responses and snapshots custom registrations at setup', async () => {
+    const app = new Hono();
+
+    route(app, {
+      method: 'get',
+      path: '/empty',
+      responseMode: 'raw',
+      responses: {},
+      handler: () => {
+        const response = new Response(null, { status: 204 });
+        return response;
+      },
+    });
+
+    routeDocs(app, '/docs');
+
+    route(app, {
+      method: 'get',
+      path: '/later',
+      responseMode: 'raw',
+      responses: {},
+      handler: () => {
+        const response = new Response(null, { status: 204 });
+        return response;
+      },
+    });
+
+    const document = await (await app.request('/docs/openapi.json')).json();
+    expect(document.paths['/empty'].get.responses).toEqual({});
+    expect(document.paths).not.toHaveProperty('/later');
+  });
+
   it('serves documentation when the assets directory is missing', async () => {
     const app = new Hono();
 

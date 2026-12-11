@@ -5,4 +5,4 @@ export { registerSchema } from './docs/openapi.ts';
 export { type RouteDocsOptions, routeDocs, type ScalarOptions } from './docs/registerDocsRoute.ts';
 export type { ErrorCatalog } from './docs/registerErrors.ts';
 export { errorHandler } from './http/middlewares.ts';
-export { type HTTPMethod, type RouteOptions, route } from './http/registerRoute.ts';
+export { type HTTPMethod, type RawRouteOptions, type RouteOptions, route } from './http/registerRoute.ts';
