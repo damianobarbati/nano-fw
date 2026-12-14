@@ -1,6 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { OpenAPIObject, OperationObject, ParameterObject, ResponseObject, SchemaObject } from 'openapi3-ts/oas30';
+
+import type {
+  OpenAPIObject,
+  OperationObject,
+  ParameterObject,
+  ReferenceObject,
+  ResponseObject,
+  SchemaObject,
+} from 'openapi3-ts/oas30';
+
 import * as z from 'zod/mini';
 import type { $ZodType } from 'zod/v4/core';
 import getPackage from '../getPackage.ts';
@@ -118,7 +127,7 @@ export const generateOpenapiDoc = (
     .map((file) => fs.readFileSync(path.join(folderPath ?? '', file), 'utf8').trim())
     .join('\n');
 
-  const schemas: Record<string, SchemaObject> = Object.create(null);
+  const schemas: Record<string, SchemaObject | ReferenceObject> = Object.create(null);
 
   const document: OpenAPIObject = {
     openapi: '3.0.0',
@@ -127,7 +136,8 @@ export const generateOpenapiDoc = (
     paths: Object.create(null),
   };
 
-  const convert = createSchemaConverter(schemas);
+  const { convert, register, finalize } = createSchemaConverter(schemas);
+  const bodySchemas = new Map<$ZodType, Map<string, $ZodType>>();
 
   for (const entry of registry.definitions) {
     if (entry.type === 'catalog') {
@@ -141,7 +151,7 @@ export const generateOpenapiDoc = (
         continue;
       }
 
-      convert(entry.schema, 'output', entry.name);
+      register(entry.name, entry.schema);
       continue;
     }
 
@@ -184,6 +194,7 @@ export const generateOpenapiDoc = (
       request instanceof z.core.$ZodObject ? request._zod.def.shape : { body: request };
 
     const body: Record<string, $ZodType> = Object.create(null);
+    const bodyFields: [string, string][] = [];
 
     for (const [field, item] of Object.entries(shape)) {
       const param = z.globalRegistry.get(item)?.param as Partial<ParameterObject> | undefined;
@@ -194,6 +205,7 @@ export const generateOpenapiDoc = (
 
       if (location === 'body') {
         body[name] = item;
+        bodyFields.push([field, name]);
         continue;
       }
 
@@ -212,14 +224,24 @@ export const generateOpenapiDoc = (
       const wholeBody =
         request instanceof z.core.$ZodObject && Object.keys(shape).every((key) => body[key] === shape[key]);
 
-      operation.requestBody = {
-        content: jsonContent(convert(wholeBody ? request : z.object(body), 'input', z.globalRegistry.get(request)?.id)),
-      };
+      let schema = request;
+
+      if (!wholeBody) {
+        const projections = bodySchemas.get(request) ?? new Map<string, $ZodType>();
+        const key = JSON.stringify(bodyFields);
+
+        schema = projections.get(key) ?? z.object(body);
+        projections.set(key, schema);
+        bodySchemas.set(request, projections);
+      }
+
+      operation.requestBody = { content: jsonContent(convert(schema, 'input', z.globalRegistry.get(request)?.id)) };
     }
 
     document.paths[route.path] ??= {};
     document.paths[route.path][route.method] = operation;
   }
 
+  finalize();
   return document;
 };

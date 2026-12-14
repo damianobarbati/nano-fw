@@ -1,13 +1,11 @@
 import { z } from 'zod';
 
-export const UserRowSchema = z
-  .object({
-    id: z.number().meta({ example: 1 }),
-    name: z.string().min(2).meta({ example: 'John Doe' }),
-    email: z.email().meta({ example: 'john.doe@example.com' }),
-    password_hash: z.string(),
-  })
-  .meta({ id: 'UserRow' });
+export const UserRowSchema = z.object({
+  id: z.number().meta({ example: 1 }),
+  name: z.string().min(2).meta({ example: 'John Doe' }),
+  email: z.email().meta({ example: 'john.doe@example.com' }),
+  password_hash: z.string(),
+});
 
 export type UserRow = z.infer<typeof UserRowSchema>;
 
@@ -47,3 +45,32 @@ export const UserListRequestSchema = z.object({
 });
 
 export type UserListRequest = z.infer<typeof UserListRequestSchema>;
+
+export const TimeStreamRequestSchema = z.object({
+  locale: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((value) => {
+      try {
+        const [locale] = Intl.getCanonicalLocales(value);
+        return Boolean(locale);
+      } catch {
+        return false;
+      }
+    }, 'Enter a valid locale.')
+    .meta({ param: { in: 'query', description: 'Locale for time formatting.', example: 'it-IT' } }),
+  timeZone: z
+    .string()
+    .trim()
+    .min(1)
+    .meta({ param: { in: 'query', description: 'Time zone for the clock.', example: 'Europe/Rome' } }),
+});
+
+const exampleDateTime = '14 dic 2026, 14:05:06';
+
+export const TimeStreamResponseSchema = z
+  .object({ dateTime: z.string().meta({ example: exampleDateTime }) })
+  .meta({ example: { dateTime: exampleDateTime } });
+
+export type TimeStreamResponse = z.infer<typeof TimeStreamResponseSchema>;

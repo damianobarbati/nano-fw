@@ -14,19 +14,30 @@ app.onError(errorHandler);
 // 1. mount routes
 app.route('/', router);
 
-// 2. serve ScalarUI at /docs, adding the markdowns in docsDir
-const docsAssets = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../docs-assets');
-
 routeDocs(app, '/', {
-  docsAssets,
+  docsAssets: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../docs-assets'),
   errors: ERRORS,
   logoUrl: '/mark.svg',
   faviconUrl: '/logo.svg',
   tagOrder: ['Users', 'Private'],
+  transformOpenapiDocument: ({ document, request }) => {
+    const requestUrl = new URL(request.url);
+    const referrer = URL.parse(request.headers.get('referer') ?? '');
+
+    if (requestUrl.searchParams.has('private')) return document;
+
+    if (referrer && referrer.origin === requestUrl.origin && referrer.searchParams.has('private')) return document;
+
+    const paths = Object.fromEntries(
+      Object.entries(document.paths).filter(([pathname]) => !pathname.startsWith('/private/')),
+    );
+
+    const publicDocument = { ...document, paths };
+    return publicDocument;
+  },
 });
 
 // 3. start the server
-const port = 8080;
-const server = serve({ fetch: app.fetch, port }, () => console.log(`Serving at http://localhost:${port}`));
+const server = serve({ fetch: app.fetch, port: 8080 }, () => console.log(`Serving at http://localhost:8080`));
 
 export { app, server };

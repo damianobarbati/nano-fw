@@ -20,8 +20,8 @@
     "bump": "pnpm -r --include-workspace-root version"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
-    "@types/node": "^26.6.11",
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "oxlint": "^1.97.0",
     "oxlint-better": "1.0.8",
