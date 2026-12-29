@@ -234,7 +234,6 @@ export const createSchemaConverter = (schemas: Record<string, SchemaObject | Ref
   const convert = (schema: $ZodType, io: Direction, name?: string): SchemaObject => {
     const root = getRoot(schema, io, name);
     const target: SchemaObject = {};
-
     root.targets.push(target);
     return target;
   };

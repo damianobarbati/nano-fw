@@ -1,4 +1,5 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./node_modules/oxlint-better/config.json"]
+  "extends": ["./node_modules/oxlint-better/config.json"],
+  "ignorePatterns": ["packages/demo/database/migrations/20260101000000_schema.ts"]
 }

@@ -114,7 +114,6 @@ describe('OpenAPI generation', () => {
 
     const document = generateOpenapiDoc(registry, undefined);
     const body = { content: { 'application/json': { schema: { $ref: '#/components/schemas/SharedSchema2' } } } };
-
     expect(document.paths['/items/{id}']?.post?.requestBody).toEqual(body);
     expect(document.paths['/copies/{id}']?.post?.requestBody).toEqual(body);
     expect(document.components?.schemas?.SharedSchema2).toMatchObject({ required: ['label'] });

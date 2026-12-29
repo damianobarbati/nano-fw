@@ -13,6 +13,7 @@
     "useIgnoreFile": true
   },
   "formatter": {
+    "enabled": true,
     "indentStyle": "space",
     "indentWidth": 2,
     "lineWidth": 120
@@ -47,5 +48,13 @@
     "stylesheet": "./packages/website/src/index.css",
     "attributes": ["class", "className"],
     "mergeFunctions": ["cx", "cn"]
+  },
+  "files": {
+    "includes": ["**", "!packages/demo/database/migrations/20260101000000_schema.ts"]
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   }
 }

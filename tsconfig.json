@@ -2,7 +2,7 @@
   "compilerOptions": {
     "module": "nodenext",
     "target": "esnext",
-    "lib": ["dom", "esnext"],
+    "lib": ["esnext", "dom", "dom.iterable"],
     "allowJs": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
@@ -10,8 +10,11 @@
     "noEmit": true,
     "noImplicitAny": false,
     "isolatedModules": true,
-    "jsx": "preserve",
-    "erasableSyntaxOnly": true
+    "jsx": "react-jsx",
+    "erasableSyntaxOnly": true,
+    "typeRoots": ["./node_modules/@types", "./packages/nano-fw/node_modules", "./packages/website/node_modules"],
+    "types": ["node", "vite/client"]
   },
-  "exclude": ["**/dist", "**/node_modules"]
+  "include": ["packages/**/*.ts", "packages/**/*.tsx"],
+  "exclude": ["**/node_modules", "**/dist", "**/target"]
 }

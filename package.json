@@ -1,33 +1,35 @@
 {
   "name": "nano-fw-monorepo",
   "version": "2.0.15",
-  "description": "Nano sized framework.",
+  "private": true,
   "license": "MIT",
   "author": "Damiano Barbati <damiano.barbati@gmail.com> (https://github.com/damianobarbati)",
   "repository": "https://github.com/damianobarbati/nano-fw",
-  "private": true,
+  "homepage": "https://damianobarbati.github.io/nano-fw/",
+  "description": "Nano sized framework.",
   "type": "module",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": ">=26.0"
+    "node": ">=26.0",
+    "pnpm": ">=12.31.0"
   },
   "scripts": {
     "prepare": "pnpm audit --audit-level critical",
-    "lint": "oxlint && biome check && tsc --noEmit",
-    "test": "pnpm -r run test",
-    "dev": "pnpm -r --parallel dev",
-    "build": "pnpm -F nano-fw run build && pnpm -F website run build",
-    "release": "pnpm -F nano-fw publish --no-git-checks",
-    "bump": "pnpm -r --include-workspace-root version"
+    "lint": "oxlint --fix && biome check --write && tsc --noEmit",
+    "predev": "pnpm -F nano-fw run build",
+    "dev": "pnpm -r --parallel --if-present run dev",
+    "build": "pnpm -r --if-present run build",
+    "test": "pnpm -r --if-present run test",
+    "bump": "pnpm -r --include-workspace-root version",
+    "release": "pnpm -F nano-fw publish --no-git-checks --access public"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "oxlint": "^1.97.0",
-    "oxlint-better": "1.0.8",
-    "typescript": "^7.0.2",
+    "oxlint": "^1.99.0",
+    "oxlint-better": "1.0.9",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
-  },
-  "packageManager": "pnpm@12.29.0",
-  "homepage": "https://damianobarbati.github.io/nano-fw/"
+  }
 }

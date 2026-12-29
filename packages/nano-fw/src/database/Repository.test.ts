@@ -505,7 +505,6 @@ describe('Repository', () => {
       await seed();
 
       const query = repository.db<Domain>(tableName);
-
       Repository.applyWhereWithOperators(query, { user_id: 1, _raw$or: 'user_id = 1 OR user_id = 2' });
       expect(await query).toHaveLength(2);
     });
@@ -514,7 +513,6 @@ describe('Repository', () => {
       await seed();
 
       const query = repository.db<Domain>(tableName);
-
       Repository.applyWhereWithOperators(query, { _raw: 'ordinary column' });
       expect(await query).toMatchObject([{ hostname: 'alpha.test' }]);
     });
@@ -523,7 +521,6 @@ describe('Repository', () => {
       await seed();
 
       const query = repository.db<Domain>(tableName);
-
       Repository.applyWhereWithOperators(query, { _raw$: { sql: 'hostname = ?', bindings: ["' OR true --"] } });
       expect(await query).toEqual([]);
     });

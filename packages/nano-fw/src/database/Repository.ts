@@ -184,7 +184,6 @@ export default class Repository<
   async update(idlike: ID, input: ResourceRowUpdate): Promise<Resource> {
     const id = normalizeId(idlike);
     const query = this.db(this.configuration.tableName).where({ id });
-
     await this.police(query, 'update');
 
     const [row] = await query.update(input).returning('*');
@@ -252,7 +251,6 @@ export default class Repository<
     options: UpsertOptions<ResourceRow, ResourceRowUpdate>,
   ): Promise<ResourceRow | null> {
     const { onConflict, where } = options;
-
     this.validateConflictColumns(onConflict);
 
     const merge =
@@ -268,7 +266,6 @@ export default class Repository<
     if (where) {
       // Validate filters even when there is no update to perform.
       const filterQuery = hasUpdates ? query : this.db.queryBuilder();
-
       Repository.applyWhereWithOperators(filterQuery, where, this.configuration.tableName);
     }
 
